@@ -12,5 +12,5 @@ def changed(prev, cur, fields):
 
 
 def apply(prev, cur, m, fields):
-    """按掩码局部写回"""
+    """按掩码严格写回"""
     raise NotImplementedError

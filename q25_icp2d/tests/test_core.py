@@ -6,33 +6,81 @@ import pytest
 import q25_icp2d as pkg
 
 
-def bad(fn):
+def raises(fn, exc):
     try:
         fn()
-    except ValueError:
+    except exc:
         return True
+    except Exception:
+        return False
     return False
 
 
+def close(a, b, eps=1e-9):
+    return len(a) == len(b) and all(abs(x - y) <= eps for x, y in zip(a, b))
+
+
+def dist(a, b):
+    return math.hypot(a[0] - b[0], a[1] - b[1])
+
+
+def cent(pts):
+    return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+
+
+def rot(pts, deg):
+    r = math.radians(deg)
+    c, s = math.cos(r), math.sin(r)
+    return [(c * x - s * y + 5.0, s * x + c * y - 2.0) for x, y in pts]
+
+
+def rot0(pts, deg):
+    r = math.radians(deg)
+    c, s = math.cos(r), math.sin(r)
+    return [(c * x - s * y, s * x + c * y) for x, y in pts]
+
+
+def angdiff(a, b):
+    d = abs(a - b) % 360.0
+    return min(d, 360.0 - d)
+
+
+def lower2(src, dst):
+    n = len(src)
+    ca = cent(src)
+    cb = cent(dst)
+    ea = sum((p[0] - ca[0]) ** 2 + (p[1] - ca[1]) ** 2 for p in src) / n
+    eb = sum((q[0] - cb[0]) ** 2 + (q[1] - cb[1]) ** 2 for q in dst) / n
+    sxx = sum((p[0] - ca[0]) * (q[0] - cb[0]) + (p[1] - ca[1]) * (q[1] - cb[1])
+              for p, q in zip(src, dst))
+    sxy = sum((p[0] - ca[0]) * (q[1] - cb[1]) - (p[1] - ca[1]) * (q[0] - cb[0])
+              for p, q in zip(src, dst))
+    return ea + eb - 2.0 * math.sqrt(sxx * sxx + sxy * sxy) / n
+
+
 S = [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)]
+TR = [(x + 3.0, y + 4.0) for x, y in S]
+TOP = [(x * 0.8 - y * 0.6, x * 0.6 + y * 0.8) for x, y in S]
+CLOUD = [(0.0, 0.0), (2.0, 0.0), (0.3, 1.7), (2.4, 0.6)]
+MIR = [(-x + 0.4, y + 0.9) for x, y in CLOUD]
 
 
 CASES = [
-    ("恒等配准", lambda: all(abs(v) <= 1e-9 for v in pkg.solve(S, S))),
-    ("纯平移", lambda: (lambda s: abs(s[0]) <= 1e-9 and abs(s[1] - 3.0) <= 1e-9 and abs(s[2] + 2.0) <= 1e-9)(pkg.solve(S, [(x + 3.0, y - 2.0) for x, y in S]))),
-    ("旋转九十度", lambda: (lambda s: abs(abs(s[0]) - 90.0) <= 1e-9)(pkg.solve(S, [(-y, x) for x, y in S]))),
-    ("残差为零", lambda: pkg.residual(pkg.solve(S, [(x + 1.0, y + 1.0) for x, y in S]), S, [(x + 1.0, y + 1.0) for x, y in S]) <= 1e-9),
-    ("应用与目标一致", lambda: all(abs(a[0] - b[0]) <= 1e-9 and abs(a[1] - b[1]) <= 1e-9 for a, b in zip(pkg.apply(pkg.solve(S, [(-y + 2.0, x + 1.0) for x, y in S]), S), [(-y + 2.0, x + 1.0) for x, y in S]))),
-    ("残差为正", lambda: pkg.residual((0.0, 0.0, 0.0), S, [(x + 1.0, y) for x, y in S]) > 0.0),
-    ("点数不一致", lambda: bad(lambda: pkg.solve(S, S[:2]))),
-    ("点数不足", lambda: bad(lambda: pkg.solve(S[:2], S[:2]))),
-    ("退化点集", lambda: bad(lambda: pkg.solve([(1.0, 1.0)] * 3, [(1.0, 1.0)] * 3))),
-    ("非法点", lambda: bad(lambda: pkg.solve([(0.0, 0.0), (1.0, 0.0), (0.0, float("nan"))], S))),
-    ("空点集", lambda: bad(lambda: pkg.solve([], []))),
-    ("残差点数不一致", lambda: bad(lambda: pkg.residual((0.0, 0.0, 0.0), S, S[:2]))),
-    ("旋转负九十度", lambda: (lambda s: abs(abs(s[0]) - 90.0) <= 1e-9)(pkg.solve(S, [(y, -x) for x, y in S]))),
-    ("三点最小集", lambda: abs(pkg.solve(S[:3], S[:3])[0]) <= 1e-9),
-    ("应用非法点", lambda: bad(lambda: pkg.apply((0.0, 0.0, 0.0), [(0.0, 0.0, 0.0)]))),]
+    ("恒等配准", lambda: close(pkg.solve(S, S), (0.0, 0.0, 0.0)) and pkg.residual(pkg.solve(S, S), S, S) <= 1e-12),
+    ("纯平移解析解", lambda: close(pkg.solve(S, TR), (0.0, 3.0, 4.0)) and pkg.residual(pkg.solve(S, TR), S, TR) <= 1e-12),
+    ("残差解析值精确", lambda: abs(pkg.residual((0.0, 0.0, 0.0), S, TR) - 5.0) <= 1e-12),
+    ("旋转三十度", lambda: abs(pkg.solve(S, rot(S, 30.0))[0] - 30.0) <= 1e-9 and pkg.residual(pkg.solve(S, rot(S, 30.0)), S, rot(S, 30.0)) <= 1e-9),
+    ("旋转等变", lambda: angdiff(pkg.solve(rot(S, 37.0), rot(TOP, 37.0))[0], pkg.solve(S, TOP)[0]) <= 1e-9 and angdiff(pkg.solve(S, rot0(TOP, 37.0))[0], pkg.solve(S, TOP)[0] + 37.0) <= 1e-9),
+    ("源质心落到目标质心", lambda: close(pkg.apply(pkg.solve(S, rot(S, 30.0)), [cent(S)])[0], cent(rot(S, 30.0)))),
+    ("等距不缩放", lambda: (lambda p: all(abs(dist(pkg.apply(p, S)[i], pkg.apply(p, S)[j]) - dist(S[i], S[j])) <= 1e-9 for i in range(4) for j in range(4)))(pkg.solve(S, rot(S, 30.0)))),
+    ("镜像残差等于下界", lambda: (lambda s: abs(pkg.residual(s, CLOUD, MIR) ** 2 - lower2(CLOUD, MIR)) <= 1e-9 and pkg.residual(s, CLOUD, MIR) > 1e-6 and all(abs(dist(pkg.apply(s, CLOUD)[i], pkg.apply(s, CLOUD)[j]) - dist(CLOUD[i], CLOUD[j])) <= 1e-9 for i in range(4) for j in range(4)))(pkg.solve(CLOUD, MIR))),
+    ("应用逐点等于目标", lambda: all(close(m, q) for m, q in zip(pkg.apply(pkg.solve(S, TOP), S), TOP))),
+    ("旋转九十度", lambda: abs(abs(pkg.solve(S, [(-y, x) for x, y in S])[0]) - 90.0) <= 1e-9 and pkg.residual((0.0, 0.0, 0.0), S, S) <= 1e-12),
+    ("点数不一致报 ValueError", lambda: raises(lambda: pkg.solve(S, S[:2]), ValueError) and raises(lambda: pkg.residual((0.0, 0.0, 0.0), S, S[:2]), ValueError)),
+    ("空点集与点数不足报 ValueError", lambda: raises(lambda: pkg.solve([], []), ValueError) and raises(lambda: pkg.solve(S[:2], S[:2]), ValueError)),
+    ("退化点集报 ZeroDivisionError", lambda: raises(lambda: pkg.solve([(1.0, 1.0)] * 3, [(1.0, 1.0)] * 3), ZeroDivisionError)),
+    ("类型错报 TypeError", lambda: raises(lambda: pkg.solve(5, S), TypeError) and raises(lambda: pkg.solve(S, 5), TypeError) and raises(lambda: pkg.apply(0.0, S), TypeError)),
+    ("坐标非有限报 ValueError", lambda: raises(lambda: pkg.solve([(0.0, 0.0), (1.0, 0.0), (0.0, float("nan"))], S), ValueError) and raises(lambda: pkg.apply((0.0, 0.0, 0.0), [(0.0, 0.0, 0.0)]), ValueError)),]
 
 
 @pytest.mark.parametrize("name,check", CASES, ids=[c[0] for c in CASES])

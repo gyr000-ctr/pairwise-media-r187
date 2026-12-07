@@ -12,5 +12,5 @@ def locate(rs, offset):
 
 
 def merge(rs):
-    """合并相邻范围"""
+    """合并相邻范围并重编号"""
     raise NotImplementedError

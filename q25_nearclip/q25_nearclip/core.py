@@ -12,5 +12,5 @@ def visible(poly, pl):
 
 
 def area(poly):
-    """多边形面积"""
+    """三维多边形面积"""
     raise NotImplementedError
