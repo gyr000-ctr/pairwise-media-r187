@@ -1,29 +1,25 @@
-"""实体字段位掩码差分（初始未实现，仅标准库）。"""
+"""实体快照增量同步（初始未实现，仅标准库）。"""
 
 
-class FieldMap:
-    """实体字段位掩码差分"""
+class StaleBaseline:
+    """实体快照增量同步"""
+
+
+class SnapshotSync:
+    """实体快照增量同步"""
 
     def __init__(self, fields):
-        """建字段位序字典"""
+        """建字段名到比特位的位序字典"""
         raise NotImplementedError
 
     def bits(self):
         """返回字段名到比特位的字典"""
         raise NotImplementedError
 
-    def compared(self):
-        """上一次比较的字段数"""
+    def delta(self, base_seq, prev, cur):
+        """产出 (基线序号, 掩码, 值列表)"""
         raise NotImplementedError
 
-    def compare(self, prev, cur):
-        """变化位掩码"""
-        raise NotImplementedError
-
-    def changed(self, prev, cur):
-        """变化字段列表"""
-        raise NotImplementedError
-
-    def apply(self, prev, cur, m):
-        """按掩码严格写回"""
+    def apply(self, prev, delta):
+        """校验基线并按掩码写回"""
         raise NotImplementedError

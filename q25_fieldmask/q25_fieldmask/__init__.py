@@ -1,3 +1,3 @@
-from .core import FieldMap
+from .core import StaleBaseline, SnapshotSync
 
-__all__ = ["FieldMap"]
+__all__ = ["StaleBaseline", "SnapshotSync"]

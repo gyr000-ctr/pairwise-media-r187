@@ -1,3 +1,3 @@
-from .core import RangeIndex, merge
+from .core import RangeIndex, parse, emit
 
-__all__ = ["RangeIndex", "merge"]
+__all__ = ["RangeIndex", "parse", "emit"]
