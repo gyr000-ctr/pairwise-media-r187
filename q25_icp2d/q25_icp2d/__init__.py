@@ -1,3 +1,3 @@
-from .core import solve, apply, residual
+from .core import solve, apply, residual, passes
 
-__all__ = ["solve", "apply", "residual"]
+__all__ = ["solve", "apply", "residual", "passes"]

@@ -1,3 +1,3 @@
-from .core import ranges, locate, merge
+from .core import RangeIndex, merge
 
-__all__ = ["ranges", "locate", "merge"]
+__all__ = ["RangeIndex", "merge"]

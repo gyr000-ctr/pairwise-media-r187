@@ -2,7 +2,7 @@
 
 
 def solve(src, dst):
-    """解刚体变换"""
+    """单趟累加解刚体变换"""
     raise NotImplementedError
 
 
@@ -13,4 +13,9 @@ def apply(pose, pts):
 
 def residual(pose, src, dst):
     """均方根残差"""
+    raise NotImplementedError
+
+
+def passes():
+    """上一次求解遍历点对的趟数"""
     raise NotImplementedError

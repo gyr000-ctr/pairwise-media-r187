@@ -19,3 +19,8 @@ def opening(g, kind='cross'):
 def closing(g, kind='cross'):
     """闭运算"""
     raise NotImplementedError
+
+
+def rows_touched():
+    """上一次形态学操作读过的行数"""
+    raise NotImplementedError

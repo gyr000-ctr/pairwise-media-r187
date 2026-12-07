@@ -1,3 +1,3 @@
-from .core import mask, changed, apply
+from .core import FieldMap
 
-__all__ = ["mask", "changed", "apply"]
+__all__ = ["FieldMap"]

@@ -1,3 +1,3 @@
-from .core import clip, visible, area
+from .core import PolyRing, visible, area
 
-__all__ = ["clip", "visible", "area"]
+__all__ = ["PolyRing", "visible", "area"]
