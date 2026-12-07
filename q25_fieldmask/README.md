@@ -2,7 +2,7 @@
 
 ## 题面（可直接粘贴）
 
-联机实体快照增量（字段表+基线序号+位掩码）。约束：SnapshotSync 按固定字段表建字段名到位序字典并由 bits() 返回，位序即字段表序；delta(base_seq, prev, cur) 以基线序号与前后两帧完整字段值产出 (基线序号, 掩码, 值列表)，未变化位零、值列表按位序升序、每字段至多打包一次且长度等于置位数，任一状态缺字段报错；apply(prev, delta) 的 prev 为 (序号, 字段值) 快照，基线不符报 StaleBaseline（ValueError 子类），置位写回、未置位保持旧值，返回序号加一快照；16 字段 1 万次 delta+apply 须 <400ms；边界：无变化、全字段变化、空字段表、缺字段、序号零、掩码上界；错误：字段表/快照/掩码/增量/值列表类型 TypeError，空字段表、重复字段、缺字段、掩码越界、值列表长度不符 ValueError，前缀为类别名加冒号。 工作目录为仓库内的 q25_fieldmask/。 验收：cd q25_fieldmask && python -m pytest tests -q。 实现只允许使用 Python 标准库。
+联机实体快照增量（多客户端基线 + 位流 + 重发）。约束：SnapshotSync(fields, window) 的 fields 为 (名, 类型)，类型限 u8/u16/u32/i32/f64，bits()/types() 按表序；delta(client, prev, cur) 基线必是该客户端上次确认序号，达 window 返回 None 表示需全量重发而非抛错，ack 只收已发出且不回退的序号，lag 为未确认数；pack 为 ceil(字段数/8) 字节掩码加置位字段定长大端值，len(pack) 等于 packed_len(mask) 解析式，unpack(pack(d)) 还原 (掩码, 值表)；apply 写回等新快照，基线不符抛 StaleBaseline；边界：无变化、全变、空表、序零、窗口边界；错：类型/掩码/越界分 TypeError 与 ValueError，前缀类别加冒号；万次闭环<400ms。 工作目录为仓库内的 q25_fieldmask/。 验收：cd q25_fieldmask && python -m pytest tests -q。 实现只允许使用 Python 标准库。
 
 ## 运行方式
 
